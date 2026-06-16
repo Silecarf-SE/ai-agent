@@ -1,0 +1,34 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ollama-model-pull
+
+spec:
+  backoffLimit: 3
+
+  template:
+    spec:
+      restartPolicy: OnFailure
+
+      containers:
+      - name: model-pull
+        image: curlimages/curl:latest
+
+        command:
+        - sh
+        - -c
+        - |
+          echo "Waiting for Ollama service..."
+
+          until curl -s http://ollama-service:11434/api/tags; do
+            echo "Ollama is not ready yet..."
+            sleep 5
+          done
+
+          echo "Pulling llama3.2:3b..."
+
+          curl -X POST http://ollama-service:11434/api/pull \
+            -H "Content-Type: application/json" \
+            -d '{"name":"llama3.2:3b"}'
+
+          echo "Model pull completed."

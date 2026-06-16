@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-agent
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: ai-agent
+
+  template:
+    metadata:
+      labels:
+        app: ai-agent
+
+    spec:
+      containers:
+      - name: ai-agent
+
+        image: localhost:30500/ai-agent:0.7
+
+        imagePullPolicy: Always
+
+        ports:
+        - containerPort: 8000
+
+        env:
+        - name: OLLAMA_URL
+          value: "http://ollama-service:11434"
+        - name: OLLAMA_MODEL
+          value: "llama3.2:3b"
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-agent-service
+
+spec:
+  selector:
+    app: ai-agent
+
+  ports:
+  - port: 8000
+    targetPort: 8000
+
+  type: ClusterIP
