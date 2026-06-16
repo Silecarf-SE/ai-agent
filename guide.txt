@@ -1,0 +1,81 @@
+python venv 실행
+
+source venv/bin/activate
+
+
+
+ollama llm 모델 리스트 확인
+ollama list
+
+ollama pull llama3.2:3b
+
+ollama list 내의 llm 모델 실행
+OLLAMA_HOST=0.0.0.0:11434 ollama run llama3.2:3b
+ollama run llama3.2:3b
+
+
+종료 
+Ctrl + D
+
+unicorn server 실행
+uvicorn app.main:app --reload
+
+
+요청보내기
+curl -X POST \
+http://localhost:8000/chat \
+-H "Content-Type: application/json" \
+-d '{"question":"LocalStack이 뭐야?"}'
+
+docker 이미지 생성
+sudo docker build -t ai-agent:0.4 .
+
+registry  이미지 서버
+sudo docker run -d \
+  -p 5000:5000 \
+  --restart=always \
+  --name registry \
+  registry:2
+
+확인
+curl http://localhost:5000/v2/_catalog
+
+이미지 푸쉬
+sudo docker push localhost:30500/ai-agent:0.4
+
+k3s에서 이미지를 불러오기 위한 작업(초기작업)
+sudo mkdir -p /etc/rancher/k3s
+sudo vim /etc/rancher/k3s/registries.yaml
+mirrors:
+  "localhost:5000":
+    endpoint:
+      - "http://localhost:5000"
+
+sudo systemctl restart k3s
+
+
+docker 실행
+sudo docker run --rm \
+-p 8000:8000 \
+--add-host=host.docker.internal:host-gateway \
+-e OLLAMA_URL=http://host.docker.internal:11434 \
+ai-agent:0.4
+
+빌드 후 registry에 푸쉬
+sudo docker tag ai-agent:0.4 localhost:30500/ai-agent:0.4
+sudo docker push localhost:30500/ai-agent:0.4
+curl http://localhost:30500/v2/_catalog
+
+
+
+
+
+/etc/hosts에 추가 (윈도우즈도 마찬가지)
+127.0.0.1 ai-agent.local
+sudo sh -c 'echo "127.0.0.1 ai-agent.local" >> /etc/hosts'
+
+이후 테스트 부터는 아래 명령어로 확인 가능
+curl -X POST \
+http://ai-agent.local/chat \
+-H "Content-Type: application/json" \
+-d '{"question":"LocalStack이 뭐야?"}'
